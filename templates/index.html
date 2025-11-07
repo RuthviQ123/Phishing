@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Secure Email Gateway Phishing Prevention</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2k6hA5x1c0tJvJzT+n2RjLqW3I7j1q65jW63A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+</head>
+<body>
+    <div class="container">
+        <button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark and light theme">
+    <div class="toggle-track">
+        <i class="fas fa-moon icon-moon"></i>
+        <i class="fas fa-sun icon-sun"></i>
+        <div class="toggle-thumb"></div>
+    </div>
+</button>
+
+        <header>
+            <h1><span class="glow">Secure Email Gateway Phishing Prevention</span></h1>
+            <p>Real-time Phishing & Spoofing Threat Analysis</p>
+        </header>
+
+        <div class="scan-controls">
+            <form action="/scan" method="POST" id="scanForm">
+                <button type="submit" id="scanButton" class="scan-button">INITIALIZE SCAN</button>
+            </form>
+            <div id="loader" class="loader" style="display: none;"></div>
+        </div>
+
+        <div class="results-grid">
+            {% if results %}
+                {% for result in results %}
+                    <div class="result-card">
+                        <div class="card-header">
+                            <div class="card-header-left"> 
+                                <h3>{{ result.subject }}</h3>
+                                
+                                <div class="keyword-container">
+                                    {% if result.matched_keywords and result.matched_keywords != ['-'] %}
+                                        <strong>Keywords Found:</strong>
+                                        <div class="tags-wrapper">
+                                            {% for keyword in result.matched_keywords %}
+                                                <span class="keyword-tag active">{{ keyword }}</span>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            {% set score = result.threat_score | int %}
+                            <div class="threat-score-box 
+                                {% if score >= 20 %}high-risk
+                                {% elif score >= 10 %}medium-risk
+                                {% elif score > 0 %}low-risk
+                                {% else %}no-risk{% endif %}
+                            ">
+                                <strong>THREAT SCORE</strong>
+                                <span>{{ score }}</span>
+                            </div>
+                            </div>
+                        <div class="card-body">
+                            <p><strong>From:</strong> {{ result.from }}</p>
+                            <p><strong>Date:</strong> {{ result.date }}</p>
+                            <p class="email-body-preview"><strong>Body Preview:</strong> {{ result.body[:250] ~ ('...' if result.body|length > 250 else '') }}</p>
+                            
+                            <p><strong>URL Analysis:</strong></p>
+                            {% if result.analyzed_urls %}
+                                <ul class="url-list"> {% for url in result.analyzed_urls %}
+                                        <li class="spoof-link-item">{{ url }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <p>No suspicious links found.</p>
+                            {% endif %}
+
+                            <p><strong>Threat Breakdown:</strong></p>
+                            <ul class="threat-reasons-list">
+                                {% if result.threat_reasons %}
+                                    {% for reason in result.threat_reasons %}
+                                        <li>{{ reason }}</li>
+                                    {% endfor %}
+                                {% else %}
+                                    <li>No threat indicators found.</li>
+                                {% endif %}
+                            </ul>
+                            </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="no-results-placeholder">
+                    <p>SYSTEM IDLE. AWAITING SCAN COMMAND.</p>
+                </div>
+            {% endif %}
+        </div>
+        
+        {% if pdf_report %}
+            <div class="report-download">
+                <a href="{{ url_for('download_report', filename=pdf_report) }}" class="download-button">DOWNLOAD FULL REPORT (PDF)</a>
+            </div>
+        {% endif %}
+    </div>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
